@@ -41,4 +41,9 @@ class EventController {
     Registration register(@PathVariable @Positive long id, @AuthenticationPrincipal Student student) {
         return registrations.register(id, student.id());
     }
+
+    @DeleteMapping("/{id}/registrations/me")
+    Registration cancel(@PathVariable @Positive long id, @AuthenticationPrincipal Student student) {
+        return registrations.cancel(id, student.id());
+    }
 }

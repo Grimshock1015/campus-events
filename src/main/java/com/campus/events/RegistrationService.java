@@ -71,6 +71,49 @@ class RegistrationService {
         return find(eventId, userId).orElseThrow();
     }
 
+    @Transactional
+    public Registration cancel(long eventId, long userId) {
+        lockEvent(eventId);
+        Registration cancelled = new Registration(eventId, userId, CANCELLED, null, null);
+        var current = find(eventId, userId);
+        if (current.isEmpty() || current.get().status() == CANCELLED) {
+            return cancelled;
+        }
+
+        db.sql("""
+                UPDATE registrations SET status = 'CANCELLED', queue_seq = NULL, updated_at = clock_timestamp()
+                WHERE event_id = ? AND user_id = ?
+                """).params(eventId, userId).update();
+
+        if (current.get().status() == CONFIRMED) {
+            db.sql("UPDATE events SET confirmed_count = confirmed_count - 1 WHERE id = ?")
+                    .param(eventId).update();
+            if (open(eventId)) {
+                promoteFirst(eventId);
+            }
+        }
+        verifyCount(eventId);
+        return cancelled;
+    }
+
+    private void promoteFirst(long eventId) {
+        var next = db.sql("""
+                UPDATE registrations SET status = 'CONFIRMED', queue_seq = NULL, updated_at = clock_timestamp()
+                WHERE event_id = ? AND user_id = (
+                    SELECT user_id FROM registrations
+                    WHERE event_id = ? AND status = 'WAITLISTED'
+                    ORDER BY queue_seq LIMIT 1
+                ) RETURNING user_id
+                """).params(eventId, eventId).query(Long.class).optional();
+        if (next.isEmpty()) {
+            return;
+        }
+        db.sql("UPDATE events SET confirmed_count = confirmed_count + 1 WHERE id = ?")
+                .param(eventId).update();
+        db.sql("INSERT INTO notification_outbox (event_id, user_id, kind) VALUES (?, ?, 'PROMOTED')")
+                .params(eventId, next.get()).update();
+    }
+
     private void verifyCount(long eventId) {
         boolean correct = db.sql("""
                 SELECT e.confirmed_count = (SELECT count(*) FROM registrations r
