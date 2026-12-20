@@ -69,6 +69,7 @@
             <h2 id="state" aria-live="polite"></h2>
             <div id="deadline"></div>
           </div>
+          <button id="action" class="button"></button>
         </section>
         <div class="roster">
           <section>
@@ -88,6 +89,16 @@
       <p id="empty" data-copy="loading" role="status"></p>
     </main>
   </div>
+  <dialog id="cancel-dialog" aria-labelledby="question" aria-describedby="explanation">
+    <form method="dialog">
+      <h2 id="question"></h2>
+      <p id="explanation"></p>
+      <div class="actions">
+        <button class="button" value="stay" data-copy="keep" autofocus></button>
+        <button class="button leave" value="leave" id="leave"></button>
+      </div>
+    </form>
+  </dialog>
   <div id="notice" role="status" aria-live="polite"></div>
 </body>
 </html>

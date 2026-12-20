@@ -1,6 +1,7 @@
 'use strict';
 
 const $ = selector => document.querySelector(selector);
+const cancelDialog = $('#cancel-dialog');
 const svgNS = 'http://www.w3.org/2000/svg';
 const pageSize = 5;
 let chinese = navigator.language.startsWith('zh');
@@ -50,11 +51,17 @@ async function request(url, method = 'GET', data) {
   return payload;
 }
 
+function notice(message) {
+  clearTimeout(toastTimer);
+  $('#notice').textContent = message;
+  toastTimer = setTimeout(() => { $('#notice').textContent = ''; }, 3500);
+}
+
 async function run(task) {
   if (busy) return;
   busy = true;
   $('.error').hidden = true;
-  $('#student').disabled = true;
+  $('#action').disabled = $('#student').disabled = true;
   try {
     await task();
   } catch (error) {
@@ -66,6 +73,7 @@ async function run(task) {
     if (session?.user) $('#student').value = session.user.id;
   } finally {
     busy = false;
+    $('#action').disabled = !$('.error').hidden;
     $('#student').disabled = false;
   }
 }
@@ -176,6 +184,11 @@ function registration(e) {
   const waiting = r?.status === 'WAITLISTED';
   const spots = e.capacity - e.confirmedCount;
   const full = !spots || e.waitlistCount > 0;
+  const button = $('#action');
+  button.hidden = !session.user || (!confirmed && !waiting && !e.registrationOpen);
+  button.classList.toggle('join', !confirmed && !waiting);
+  button.textContent = confirmed ? t('Cancel registration', '取消报名') : waiting ? t('Leave waitlist', '退出候补')
+    : full ? t('Join waitlist', '加入候补') : t('Register', '立即报名');
   $('.registration').dataset.status = r?.status || 'NEW';
   $('#state-icon').setAttribute('href', confirmed ? '#check' : waiting || !e.registrationOpen ? '#clock' : '#ticket');
   $('#state').textContent = confirmed ? t('You’re confirmed', '已报名成功')
@@ -227,6 +240,16 @@ function render() {
   renderEvent();
 }
 
+async function changeRegistration(leave) {
+  const path = '/events/' + current.id + '/registrations';
+  const result = leave ? await request(path + '/me', 'DELETE') : await request(path, 'POST');
+  current = await request('/events/' + current.id);
+  renderEvent();
+  notice(leave ? t('You left this event.', '已退出活动。')
+    : result.status === 'CONFIRMED' ? t('Registration confirmed!', '报名成功！')
+    : t('You joined the waitlist.', '已加入候补。'));
+}
+
 $('#student').onchange = event => run(async () => {
   await selectStudent(Number(event.target.value));
   if (current) current = await request('/events/' + current.id);
@@ -239,5 +262,20 @@ $('#browse').onclick = function () {
   this.setAttribute('aria-expanded', String(this.getAttribute('aria-expanded') !== 'true'));
 };
 $('#retry').onclick = () => run(start);
+$('#action').onclick = () => {
+  if ($('#action').classList.contains('join')) return run(() => changeRegistration(false));
+  const waiting = current.myRegistration.status === 'WAITLISTED';
+  $('#question').textContent = waiting ? t('Leave the waitlist?', '退出候补？') : t('Cancel registration?', '取消报名？');
+  $('#explanation').textContent = waiting
+    ? t('If you rejoin, you’ll go to the back of the line.', '重新加入后，你将排在队尾。')
+    : t('You’ll give up your spot at ' + title(current) + '.', '你将放弃「' + title(current) + '」的名额。');
+  $('#leave').textContent = $('#action').textContent;
+  cancelDialog.returnValue = '';
+  cancelDialog.showModal();
+};
+cancelDialog.onclose = () => {
+  if (cancelDialog.returnValue === 'leave') run(() => changeRegistration(true));
+};
+
 render();
 run(start);
