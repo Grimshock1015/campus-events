@@ -2,6 +2,8 @@
 
 const $ = selector => document.querySelector(selector);
 const cancelDialog = $('#cancel-dialog');
+const createDialog = $('#create-dialog');
+const createForm = $('#create-form');
 const svgNS = 'http://www.w3.org/2000/svg';
 const pageSize = 5;
 let chinese = navigator.language.startsWith('zh');
@@ -14,6 +16,10 @@ const labels = {
   browse: ['Browse events', '浏览活动'], confirmed: ['Confirmed', '正式名单'],
   waitlist: ['Waitlist', '候补队列'], about: ['About this event', '活动简介'],
   keep: ['Keep my spot', '保留名额'], retry: ['Refresh', '刷新'],
+  create: ['Create event', '创建活动'], cancel: ['Cancel', '取消'],
+  name: ['Event name', '活动名称'], capacity: ['Capacity', '名额'],
+  place: ['Location (optional)', '活动地点（选填）'], start: ['Starts at', '开始时间'],
+  deadline: ['Registration closes', '报名截止时间'], description: ['Description (optional)', '活动简介（选填）'],
   loading: ['Loading events…', '正在加载活动…'], empty: ['No published events yet.', '暂无已发布的活动。']
 };
 const themes = new Map([
@@ -61,7 +67,7 @@ async function run(task) {
   if (busy) return;
   busy = true;
   $('.error').hidden = true;
-  $('#action').disabled = $('#student').disabled = true;
+  $('#action').disabled = $('#student').disabled = $('#create').disabled = true;
   try {
     await task();
   } catch (error) {
@@ -74,7 +80,7 @@ async function run(task) {
   } finally {
     busy = false;
     $('#action').disabled = !$('.error').hidden;
-    $('#student').disabled = false;
+    $('#student').disabled = $('#create').disabled = false;
   }
 }
 
@@ -109,6 +115,7 @@ function badge(person, element = document.createElement('span')) {
 
 function renderStudent() {
   $('.switcher').hidden = !session?.user;
+  $('#create').hidden = !session?.user;
   if (!session?.user) return;
   const select = $('#student');
   select.setAttribute('aria-label', t('Switch demo student', '切换演示学生'));
@@ -277,5 +284,70 @@ cancelDialog.onclose = () => {
   if (cancelDialog.returnValue === 'leave') run(() => changeRegistration(true));
 };
 
+$('#create').onclick = () => {
+  createForm.reset();
+  $('#create-error').hidden = true;
+  $('#zone').textContent = t('Local time · ', '本地时间 · ') + Intl.DateTimeFormat().resolvedOptions().timeZone;
+  createDialog.showModal();
+};
+$('#dismiss').onclick = () => createDialog.close();
+createDialog.oncancel = event => { if (busy) event.preventDefault(); };
+
+// datetime-local supplies a wall-clock value in the browser's time zone.
+createForm.onsubmit = event => {
+  event.preventDefault();
+  const fields = new FormData(createForm);
+  const title = fields.get('title').trim();
+  const startsAt = new Date(fields.get('startsAt'));
+  const registrationDeadline = new Date(fields.get('registrationDeadline'));
+  const fail = message => {
+    $('#create-error').textContent = message;
+    $('#create-error').hidden = false;
+  };
+  if (!title) return fail(t('Enter an event name.', '请输入活动名称。'));
+  if (registrationDeadline > startsAt) {
+    return fail(t('Registration must close by the start of the event.', '报名截止时间不能晚于开始时间。'));
+  }
+  run(async () => {
+    $('#create-error').hidden = true;
+    $('#publish').disabled = $('#dismiss').disabled = true;
+    let created;
+    try {
+      created = await request('/events', 'POST', {
+        title, capacity: Number(fields.get('capacity')),
+        location: fields.get('location').trim(), description: fields.get('description').trim(),
+        startsAt: startsAt.toISOString(), registrationDeadline: registrationDeadline.toISOString()
+      });
+    } catch (error) {
+      fail(error.message);
+      return;
+    } finally {
+      $('#publish').disabled = $('#dismiss').disabled = false;
+    }
+    createDialog.close();
+    $('#browse').setAttribute('aria-expanded', 'false');
+    notice(t('Event created.', '活动已创建。'));
+    // The API orders published events by ascending ID. Re-read the page count after inserting.
+    const latest = await request('/events?page=0&size=' + pageSize);
+    await browse(Math.max(latest.totalPages - 1, 0), created.id);
+  });
+};
+
 render();
 run(start);
+
+// Reflect changes from other sessions without interrupting a student or an open dialog.
+setInterval(async () => {
+  if (document.hidden || busy || !current || $('dialog[open]') || !$('.error').hidden) return;
+  const previous = current;
+  try {
+    const next = await request('/events/' + current.id);
+    if (busy || previous !== current || $('dialog[open]')) return;
+    if (next.myRegistration && next.myRegistration.userId !== session.user.id) return;
+    if (JSON.stringify(next) === JSON.stringify(previous)) return;
+    current = next;
+    renderEvent();
+  } catch {
+    // A transient poll failure should leave the last successful view intact.
+  }
+}, 15000);

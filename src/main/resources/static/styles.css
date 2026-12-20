@@ -42,6 +42,9 @@ main { display: grid; grid-template-columns: 28% minmax(0, 1fr); gap: clamp(24px
 .nav-header { justify-content: space-between; margin-bottom: 22px }
 .nav-header h2 { font-size: 26px; line-height: 38px; letter-spacing: -.045em }
 #browse { display: none }
+#create { display: flex; justify-content: center; align-items: center; width: 100%; padding: 13px; margin-top: 12px; gap: 7px; border-radius: 14px; font-size: 15px; font-weight: 650; color: #5738cf }
+#create:hover { background: #eeebff }
+#create .icon { width: 18px; height: 18px; stroke-width: 2.5 }
 .pager { gap: 10px; color: var(--muted); font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums }
 .pager button { display: grid; place-items: center; border-radius: 50%; border: 1px solid #dbd9e5; color: var(--ink); width: 34px; height: 34px; background: white }
 .pager .icon { width: 18px; height: 18px; stroke-width: 2.3 }
@@ -111,6 +114,20 @@ dialog { background: white; border: 0; border-radius: 22px; padding: 28px; color
 dialog::backdrop { background: rgba(20, 16, 38, .38) }
 dialog h2 { font-size: 24px }
 html:has(dialog[open]) { overflow: hidden }
+#create-dialog { width: min(598px, 94%); max-height: 94dvh; overscroll-behavior: contain }
+#create-dialog .fields { display: grid; gap: 14px }
+.name-capacity { grid-template-columns: minmax(0, 1fr) 116px }
+.times { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+#create-dialog label { display: block; min-width: 0; margin-top: 18px; font-size: 14px; font-weight: 600 }
+#create-dialog input, #create-dialog textarea {
+  display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: 6px;
+  font-family: inherit; font-size: 16px; line-height: 1.35;
+  padding: 10px 12px; color: var(--ink); background: white; border: 1px solid #d4d1dd;
+  border-radius: 10px; resize: vertical;
+}
+#create-dialog input:focus, #create-dialog textarea:focus { outline: 3px solid #eeeaff; border-color: var(--purple) }
+#zone { display: block; margin-top: 6px; font-size: 13px; color: var(--muted) }
+#create-error { color: #a51d28; font-size: 14px }
 .actions { gap: 10px; margin-top: 24px; justify-content: end; flex-wrap: wrap }
 .button.leave { color: white; background: #b2332e; border: 0 }
 .button.leave:enabled:hover { background: #9c2926 }
@@ -144,7 +161,9 @@ html:has(dialog[open]) { overflow: hidden }
   #browse[aria-expanded=true] .arrow-down { transform: rotate(-90deg) }
   #browse[aria-expanded=false] + .pager, nav:has(#browse[aria-expanded=false]) #event-list { display: none }
   #event-list { margin-top: 12px; gap: 4px; grid-column: 1 / -1; grid-row: 2 }
+  #create { padding: 9px 0; margin: 0; grid-column: 2; grid-row: 1; gap: 3px }
   nav:has(#browse[aria-expanded=true]) .nav-header { grid-column: 1 / -1 }
+  nav:has(#browse[aria-expanded=true]) #create { grid-column: 1 / -1; grid-row: 3; margin-top: 8px }
   .hero { min-height: 200px }
   h1 { font-size: clamp(28px, 5.2vw, 37px) }
   .artwork { width: 45% }
@@ -188,6 +207,11 @@ html:has(dialog[open]) { overflow: hidden }
   .about { padding-block: 20px }
   p { font-size: 14px; margin-top: 7px }
   .actions .button { width: 100% }
+  #create-dialog { padding: 20px }
+  #create-dialog .times { grid-template-columns: 1fr; gap: 0 }
+  #create-dialog label { margin-top: 13px }
+  .name-capacity { grid-template-columns: minmax(0, 1fr) 86px }
+  #create-dialog .actions .button { width: auto; flex: 1; padding-inline: 8px }
 }
 @media (max-width: 390px) {
   :root { --gutter: 16px }

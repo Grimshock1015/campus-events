@@ -17,6 +17,7 @@
     <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
     <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/></symbol>
     <symbol id="ticket" viewBox="0 0 24 24"><path d="M2 10V6a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v4a2.5 2.5 0 0 0 0 5v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a2.5 2.5 0 0 0 0-5Zm13-5v2m0 4v2m0 4v2"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
   </svg>
   <header>
     <div class="container topbar">
@@ -52,6 +53,10 @@
           </div>
         </div>
         <div id="event-list"></div>
+        <button id="create" aria-haspopup="dialog" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>
+          <span data-copy="create"></span>
+        </button>
       </nav>
       <article hidden>
         <div class="hero">
@@ -96,6 +101,27 @@
       <div class="actions">
         <button class="button" value="stay" data-copy="keep" autofocus></button>
         <button class="button leave" value="leave" id="leave"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="create-dialog" aria-labelledby="create-heading">
+    <form id="create-form">
+      <h2 id="create-heading" data-copy="create"></h2>
+      <div class="fields name-capacity">
+        <label><span data-copy="name"></span><input type="text" name="title" maxlength="150" required autofocus></label>
+        <label><span data-copy="capacity"></span><input type="number" name="capacity" min="1" max="2147483647" required></label>
+      </div>
+      <label><span data-copy="place"></span><input type="text" name="location" maxlength="150"></label>
+      <div class="fields times">
+        <label><span data-copy="start"></span><input type="datetime-local" name="startsAt" required></label>
+        <label><span data-copy="deadline"></span><input type="datetime-local" name="registrationDeadline" required></label>
+      </div>
+      <small id="zone"></small>
+      <label><span data-copy="description"></span><textarea name="description" maxlength="1200" rows="3"></textarea></label>
+      <p id="create-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" id="dismiss" class="button" data-copy="cancel"></button>
+        <button type="submit" id="publish" class="button join" data-copy="create"></button>
       </div>
     </form>
   </dialog>
