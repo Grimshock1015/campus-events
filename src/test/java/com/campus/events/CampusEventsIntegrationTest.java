@@ -58,6 +58,16 @@ class CampusEventsIntegrationTest {
         return new CampusClient(port).login(id);
     }
 
+    private void fillBoardGameClub() throws Exception {
+        event(42, 2, "PUBLISHED");
+        for (int id = 101; id <= 104; id++) {
+            var result = login(id).join();
+            assertThat(result.path("userId").asInt()).isEqualTo(id);
+            assertThat(result.path("status").asText()).isEqualTo(id <= 102 ? "CONFIRMED" : "WAITLISTED");
+        }
+        assertRoster(List.of(101, 102), List.of(103, 104));
+    }
+
     private void assertRoster(List<Integer> seated, List<Integer> waiting) {
         assertThat(sql.queryForList("""
                 select user_id from registrations
@@ -143,5 +153,79 @@ class CampusEventsIntegrationTest {
                     .isInstanceOf(DataIntegrityViolationException.class);
         }
         assertRoster(List.of(101), List.of());
+    }
+
+    @Test
+    void retriesPreserveQueueTicketsAndPromoteOnlyOnce() throws Exception {
+        fillBoardGameClub();
+        var chris = login(103);
+        var retry = chris.join();
+        assertThat(retry.path("queueSeq").asLong()).isEqualTo(1L);
+        assertThat(retry.path("position").asInt()).isEqualTo(1);
+        assertThat(login(101).join().path("status").asText()).isEqualTo("CONFIRMED");
+        assertRoster(List.of(101, 102), List.of(103, 104));
+
+        var amy = login(101);
+        assertThat(amy.leave().path("status").asText()).isEqualTo("CANCELLED");
+        assertThat(amy.leave().path("status").asText()).isEqualTo("CANCELLED");
+        assertRoster(List.of(102, 103), List.of(104));
+        assertThat(chris.get("/events/42").at("/myRegistration/status").asText()).isEqualTo("CONFIRMED");
+        assertThat(login(104).get("/events/42").at("/myRegistration/position").asInt()).isEqualTo(1);
+        assertThat(sql.queryForList("""
+                select user_id from notification_outbox where event_id = 42 and kind = 'PROMOTED'
+                """, Integer.class)).containsExactly(103);
+        assertThat(sql.queryForObject("select count(*) from registrations", Integer.class)).isEqualTo(4);
+    }
+
+    @Test
+    void leavingAndRejoiningGoesToTheBackOfTheQueue() throws Exception {
+        fillBoardGameClub();
+        var chris = login(103);
+        chris.leave();
+        chris.leave();
+        assertRoster(List.of(101, 102), List.of(104));
+        var rejoined = chris.join();
+        assertThat(rejoined.path("queueSeq").asLong()).isEqualTo(3L);
+        assertThat(rejoined.path("position").asInt()).isEqualTo(2);
+        assertRoster(List.of(101, 102), List.of(104, 103));
+    }
+
+    @Test
+    void afterDeadlineCancellationStillWorksButNoOneMovesUp() throws Exception {
+        fillBoardGameClub();
+        sql.update("update events set registration_deadline = now() where id = 42");
+        login(101).leave();
+        login(105).request("POST", JOIN, null, 409);
+        assertRoster(List.of(102), List.of(103, 104));
+        assertThat(sql.queryForObject("""
+                select count(*) from notification_outbox where kind = 'PROMOTED'
+                """, Integer.class)).isZero();
+    }
+
+    @Test
+    void failureDuringPromotionRollsBackTheWholeCancellation() throws Exception {
+        fillBoardGameClub();
+        // Force a real database failure at the promotion step without modifying application code.
+        sql.execute("""
+                create function fail_promotion() returns trigger language plpgsql as $$
+                begin
+                    raise exception 'intentional promotion failure';
+                end;
+                $$
+                """);
+        try {
+            sql.execute("""
+                    create trigger fail_promotion before update on registrations
+                    for each row when (old.status = 'WAITLISTED' and new.status = 'CONFIRMED')
+                    execute function fail_promotion()
+                    """);
+            login(101).request("DELETE", JOIN + "/me", null, 500);
+            assertRoster(List.of(101, 102), List.of(103, 104));
+            assertThat(sql.queryForObject("""
+                    select count(*) from notification_outbox where kind = 'PROMOTED'
+                    """, Integer.class)).isZero();
+        } finally {
+            sql.execute("drop function fail_promotion() cascade");
+        }
     }
 }
