@@ -1,9 +1,11 @@
 package com.campus.events;
 
 import com.campus.events.EventModels.*;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,5 +29,11 @@ class EventController {
     @GetMapping("/{id}")
     Details detail(@PathVariable @Positive long id, @AuthenticationPrincipal Student student) {
         return events.detail(id, student);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    Event create(@Valid @RequestBody CreateEvent input) {
+        return events.create(input);
     }
 }

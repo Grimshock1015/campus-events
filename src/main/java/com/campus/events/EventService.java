@@ -9,7 +9,9 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.sql.Timestamp;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 class EventService {
@@ -61,6 +63,22 @@ class EventService {
                 WHERE r.event_id = ? AND r.status = ?
                 ORDER BY r.queue_seq, r.updated_at, u.id
                 """).params(id, status.name()).query(Student.class).list();
+    }
+
+    @Transactional
+    public Event create(CreateEvent input) {
+        if (input.registrationDeadline().isAfter(input.startsAt())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Registration cannot close after the event starts.");
+        }
+        long id = db.sql("""
+                INSERT INTO events (title, description, location, capacity, registration_deadline, starts_at, status)
+                VALUES (?, ?, ?, ?, ?, ?, 'PUBLISHED') RETURNING id
+                """).params(input.title().strip(), Objects.toString(input.description(), "").strip(),
+                        Objects.toString(input.location(), "").strip(), input.capacity(),
+                        Timestamp.from(input.registrationDeadline()), Timestamp.from(input.startsAt()))
+                .query(Long.class).single();
+        return published(id);
     }
 
     private Event published(long id) {
