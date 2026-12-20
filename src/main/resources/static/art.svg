@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <pattern id="tiles" width="80" height="80" patternUnits="userSpaceOnUse">
+      <rect width="80" height="80" fill="#fff8ee"/>
+      <path fill="#7964ee" d="M0 0h40v40H0zM40 40h40v40H40z"/>
+    </pattern>
+    <path id="star" d="M0-21Q3-2 17 0 3 2 0 21-3 2-17 0-3-2 0-21Z" fill="#ffcd46" stroke="#211e35" stroke-width="2.8" stroke-linejoin="round"/>
+    <g id="dice" stroke="#211e35" stroke-width="4" stroke-linejoin="round">
+      <path d="M54 4q6-3 12 0l49 23q6 3 6 9v59q0 7-6 10l-49 24q-6 3-12 0L5 105q-6-3-6-10V36q0-6 6-9Z" fill="#fffdf3"/>
+      <path d="M1 32 60 61l59-29v63q0 6-6 9l-48 23q-5 3-10 0L7 104q-6-3-6-9Z" stroke="none" fill="#fff0c5"/>
+      <path d="M60 61l59-29v63q0 6-6 9l-48 23-5 2Z" stroke="none" fill="#ffcf72"/>
+      <path fill="none" d="m1 31 53 27q6 3 12 0l53-27M60 60v70"/>
+      <g fill="#211e35" stroke="none">
+        <ellipse cx="60" cy="31" rx="14" ry="7.5"/>
+        <g transform="matrix(1 .49 0 1 29 80)">
+          <ellipse rx="6.3" ry="7.3"/>
+          <ellipse cx="-14" cy="-17" rx="6.3" ry="7.3"/>
+          <ellipse cx="14" cy="-17" rx="6.3" ry="7.3"/>
+          <ellipse cx="-14" cy="17" rx="6.3" ry="7.3"/>
+          <ellipse cx="14" cy="17" rx="6.3" ry="7.3"/>
+        </g>
+        <g transform="matrix(1 -.49 0 1 90 80)">
+          <ellipse rx="7.3" ry="8"/>
+          <ellipse cx="14" cy="-17" rx="7.3" ry="8"/>
+          <ellipse cx="-14" cy="17" rx="7.3" ry="8"/>
+        </g>
+      </g>
+    </g>
+    <g id="pawn" stroke="#211e35" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#df4335" d="M-54-17V-3C-54 23 54 23 54-3v-14Z"/>
+      <path fill="#ff8260" d="M-54-17c0-30 108-30 108 0s-108 30-108 0Z"/>
+      <path fill="#ff6548" d="M-19-99C-19-61-31-42-45-26-58 4 58 4 45-26 31-42 19-61 19-99Z"/>
+      <path fill="#df4335" stroke="none" d="M7-90C8-49 36-16 7-6 28-6 48-12 43-25 28-43 18-66 17-96Z"/>
+      <path fill="#ff9974" d="M-26-83C-26-94 26-94 26-83S-26-72-26-83Z"/>
+      <path fill="none" stroke="#ffb48a" stroke-width="6" d="M-12-64Q-15-47-25-34"/>
+      <circle cy="-114" r="35" fill="#ff6548"/>
+      <path fill="#df4335" stroke="none" d="M19-141C37-110 9-82-21-89A33 33 0 1 0 19-141"/>
+      <path fill="none" stroke="#ffb48a" stroke-width="7" d="M-22-116Q-21-128-10-133"/>
+    </g>
+    <g id="accents" fill="none" stroke="#211e35" stroke-linecap="round" stroke-width="3.5">
+      <use href="#star" x="85" y="76"/>
+      <use href="#star" x="332" y="170"/>
+      <path d="m292 51 7-18m5 26 17-11M97 176l-20 7m27 6-8 12"/>
+      <circle cx="149" cy="32" r="5" fill="#ff815d"/>
+      <circle cx="297" cy="229" r="6" fill="#a896ff"/>
+    </g>
+  </defs>
+  <symbol id="board" viewBox="0 0 160 160">
+    <use href="#dice" transform="translate(26 20) rotate(-14 60 65) scale(.91)"/>
+  </symbol>
+  <symbol id="board-hero" viewBox="0 0 400 260">
+    <g stroke="#211e35" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#5743bf" d="M17 184v15q0 4 8 7l232 84 245-90v-16Z"/>
+      <path fill="#fff8ed" d="M24 178 249 96q9-3 18 0l230 84q10 4 0 8l-239 87L24 190q-14-6 0-12Z"/>
+      <rect width="240" height="240" transform="matrix(.92 .335 -.92 .335 258 103)" fill="url(#tiles)" stroke-width="2.2"/>
+      <g fill="#211e35" stroke="none">
+        <ellipse cx="147" cy="183" rx="65" ry="18" transform="rotate(-5 147 183)"/>
+        <ellipse cx="283" cy="202" rx="70" ry="23"/>
+      </g>
+      <use href="#dice" transform="translate(63 41) rotate(-16 60 65)"/>
+      <use href="#pawn" transform="translate(267 199) rotate(9) scale(1.09)"/>
+      <use href="#star" x="218" y="55"/>
+      <use href="#star" x="42" y="132"/>
+      <use href="#star" x="362" y="112"/>
+      <path fill="none" d="m59 77-18-8m28-4L58 48m13 121-14 2m266-123 12-17m-2 28 19-8"/>
+      <circle cx="190" cy="28" r="4" fill="#ff7958"/>
+      <circle cx="208" cy="126" r="6" fill="#ffcd46"/>
+    </g>
+  </symbol>
+  <symbol id="pottery" viewBox="0 0 160 160">
+    <g transform="rotate(8 80 80)" stroke="#211e35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#f57d54" d="M49 33h62c-18 38 29 30 23 68-3 16-20 36-34 36H60c-14 0-31-20-34-36-6-38 41-30 23-68Z"/>
+      <path fill="#ffd18b" d="M27 81q53 18 106 0l1 20q-54 18-108 0Z"/>
+      <path fill="none" stroke-width="3" d="m30 85 9 15 14-10 9 15 16-12 14 12 11-14 14 9 12-15M53 54q27 6 54 0"/>
+      <ellipse cx="80" cy="33" rx="36" ry="10" fill="#ffb26f"/>
+      <ellipse cx="80" cy="33" rx="26" ry="5" fill="#79372f" stroke="none"/>
+      <path stroke="#ffcca0" stroke-width="6" d="m48 74 8-8"/>
+    </g>
+  </symbol>
+  <symbol id="photo" viewBox="0 0 160 160">
+    <g transform="rotate(-10 80 80)" stroke="#211e35" stroke-width="4" stroke-linejoin="round">
+      <path fill="#ff8659" d="M33 52V38h22v14"/>
+      <rect fill="#ffd056" x="17" y="47" width="126" height="84" rx="12"/>
+      <path fill="#fff6d8" d="M17 71V58q0-11 12-11h32l9-15h33l9 15h19q12 0 12 11v13Z"/>
+      <circle cx="83" cy="87" r="33" fill="#f7aa48"/>
+      <circle cx="80" cy="84" r="32" fill="#fff6d8"/>
+      <circle cx="80" cy="84" r="23" fill="#6456cd"/>
+      <circle cx="80" cy="84" r="11" fill="#211e35"/>
+      <circle cx="70" cy="75" r="7" fill="white" stroke="none"/>
+      <path d="M121 59h12" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="run" viewBox="0 0 160 160">
+    <g transform="rotate(-21 80 80)" stroke="#211e35" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#fff6d8" d="M18 90q-5 9 0 20c35 10 99 11 129-2q3-4 0-14Z"/>
+      <path fill="#51b77e" d="M17 96 24 58q2-15 15-6c15 13 24 11 32-4q4-10 12-4 17 26 46 33 19 6 18 19-45 16-130 0Z"/>
+      <path fill="#fdce48" d="M17 96 22 69q26 1 31 33Zm93 5q2-15 19-24 19 6 18 19Z"/>
+      <path d="m84 55-11 9m22 0-10 9m21-1-9 10" stroke="#fff6d8" stroke-width="7"/>
+    </g>
+  </symbol>
+  <symbol id="music" viewBox="0 0 160 160">
+    <g fill="none" stroke="#211e35" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M42 119c-17 27 40 36 51 9s31-29 43-18"/>
+      <path d="m40 101-8 17 13 8 11-11" fill="#ffc244"/>
+      <path d="m68 49-36 54 22 15 53-44" fill="#ac8aff"/>
+      <circle cx="99" cy="57" r="35" fill="#f87bab"/>
+      <path d="m76 32-12-7m29-7-2-11M55 47l-14-3m31 19 15-22m-5 31 21-32m-11 39 19-29m-8 32 12-18" stroke-width="3"/>
+      <path d="M69 30q18 35 60 49l-4 10Q82 76 61 38Z" fill="#fff6d8"/>
+      <path d="m66 84-8 10" stroke="#fff6d8" stroke-width="7"/>
+    </g>
+  </symbol>
+  <symbol id="coffee" viewBox="0 0 160 160">
+    <g fill="none" stroke="#211e35" stroke-width="4" stroke-linecap="round">
+      <ellipse fill="#80adf8" cx="79" cy="119" rx="62" ry="15"/>
+      <path d="M107 62c46-22 57 38-4 43l3-11c36-4 35-34 0-18Z" fill="#fff7db"/>
+      <path d="M22 60h94q-3 63-47 63T22 60Z" fill="#fff7db"/>
+      <ellipse cx="69" cy="60" rx="47" ry="12" fill="#fff7db"/>
+      <ellipse cx="69" cy="63" rx="37" ry="7" fill="#743828" stroke="none"/>
+      <path d="m57 83-10 7 10 7m23-14 10 7-10 7m-8-16-7 18M58 36c-13-12 13-13 0-25m21 25c-13-12 13-13 0-25"/>
+    </g>
+  </symbol>
+  <symbol id="ticket" viewBox="0 0 160 160">
+    <g transform="rotate(-16 80 80)" stroke="#211e35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#7964ee" d="M12 46h136v31a11 11 0 0 0 0 22v31H12V99a11 11 0 0 0 0-22Z"/>
+      <path fill="#fff6d8" d="M12 36h136v31a11 11 0 0 0 0 22v31H12V89a11 11 0 0 0 0-22Z"/>
+      <path stroke-dasharray="7 8" d="M103 37v82"/>
+      <path fill="#ff8970" d="m58 51 9 17 18 3-13 13 3 18-17-9-17 9 3-18-13-13 18-3Z"/>
+      <path d="M117 52h15m-15 12h10m-10 33h10m-10 11h15"/>
+    </g>
+  </symbol>
+  <symbol id="ticket-hero" viewBox="0 0 400 260"><use href="#accents"/><use href="#ticket" x="96" y="26" width="208" height="208"/></symbol>
+  <symbol id="pottery-hero" viewBox="0 0 400 260"><use href="#accents"/><use href="#pottery" x="96" y="26" width="208" height="208"/></symbol>
+  <symbol id="photo-hero" viewBox="0 0 400 260"><use href="#accents"/><use href="#photo" x="94" y="24" width="212" height="212"/></symbol>
+  <symbol id="run-hero" viewBox="0 0 400 260"><use href="#accents"/><use href="#run" x="90" y="17" width="220" height="220"/></symbol>
+  <symbol id="music-hero" viewBox="0 0 400 260"><use href="#accents"/><use href="#music" x="96" y="26" width="208" height="208"/></symbol>
+  <symbol id="coffee-hero" viewBox="0 0 400 260"><use href="#accents"/><use href="#coffee" x="96" y="26" width="208" height="208"/></symbol>
+</svg>
