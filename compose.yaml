@@ -1,6 +1,9 @@
 name: campus-events
 services:
-  db:
+  app:
+    build: .
+    depends_on:
+      db:
         condition: service_healthy
     environment:
       SERVER_ADDRESS: 0.0.0.0
