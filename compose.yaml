@@ -1,0 +1,33 @@
+name: campus-events
+services:
+  db:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/campus
+      SPRING_DATASOURCE_PASSWORD: ${CAMPUS_DB_PASSWORD:-campus-local}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/events?size=1"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: campus
+      POSTGRES_USER: campus
+      POSTGRES_PASSWORD: ${CAMPUS_DB_PASSWORD:-campus-local}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - campus-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus -d campus"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+volumes:
+  campus-data:
