@@ -36,4 +36,9 @@ class EventController {
     Event create(@Valid @RequestBody CreateEvent input) {
         return events.create(input);
     }
+
+    @PostMapping("/{id}/registrations")
+    Registration register(@PathVariable @Positive long id, @AuthenticationPrincipal Student student) {
+        return registrations.register(id, student.id());
+    }
 }
