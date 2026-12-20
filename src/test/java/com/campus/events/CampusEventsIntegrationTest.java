@@ -1,5 +1,7 @@
 package com.campus.events;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,8 +16,15 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -35,9 +44,15 @@ class CampusEventsIntegrationTest {
         properties.add("spring.datasource.password", POSTGRES::getPassword);
     }
 
+    private static final ExecutorService WORKERS = Executors.newFixedThreadPool(50);
     private static final String JOIN = "/events/42/registrations";
     @LocalServerPort int port;
     @Autowired JdbcTemplate sql;
+
+    @AfterAll
+    static void shutdown() {
+        WORKERS.shutdownNow();
+    }
 
     @BeforeEach
     void clearEvents() {
@@ -191,6 +206,31 @@ class CampusEventsIntegrationTest {
     }
 
     @Test
+    void simultaneousSignupCannotJumpAnExistingWaiter() throws Exception {
+        event(42, 1, "PUBLISHED");
+        var amy = login(101);
+        amy.join();
+        login(103).join();
+        var evan = login(105);
+        race(List.of(amy::leave, evan::join));
+        assertRoster(List.of(103), List.of(105));
+    }
+
+    @Test
+    void twoSessionsForTheSameStudentCannotClaimOrReleaseTwoSeats() throws Exception {
+        event(42, 1, "PUBLISHED");
+        var phone = login(101);
+        var laptop = login(101);
+        var signups = race(List.of(phone::join, laptop::join));
+        assertThat(signups).allSatisfy(result -> assertThat(result.path("status").asText()).isEqualTo("CONFIRMED"));
+        assertRoster(List.of(101), List.of());
+        login(103).join();
+        login(104).join();
+        race(List.of(phone::leave, laptop::leave));
+        assertRoster(List.of(103), List.of(104));
+    }
+
+    @Test
     void afterDeadlineCancellationStillWorksButNoOneMovesUp() throws Exception {
         fillBoardGameClub();
         sql.update("update events set registration_deadline = now() where id = 42");
@@ -227,5 +267,61 @@ class CampusEventsIntegrationTest {
         } finally {
             sql.execute("drop function fail_promotion() cascade");
         }
+    }
+
+    @Test
+    void fiftyStudentsRaceForOneSeatAcrossTwentyFreshRounds() throws Exception {
+        sql.update("""
+                insert into users (id, name) select i, 'Student ' || i
+                from generate_series(1001, 1050) as g(i)
+                """);
+        List<Callable<JsonNode>> signups = new ArrayList<>();
+        for (int id = 1001; id <= 1050; id++) {
+            signups.add(login(id)::join);
+        }
+        for (int round = 1; round <= 20; round++) {
+            clearEvents();
+            event(42, 1, "PUBLISHED");
+            var results = race(signups);
+            assertThat(results.stream().filter(r -> r.path("status").asText().equals("CONFIRMED")).count())
+                    .as("confirmed HTTP responses, round %d", round).isEqualTo(1L);
+            assertThat(results.stream().filter(r -> r.path("status").asText().equals("WAITLISTED")).count())
+                    .as("waitlisted HTTP responses, round %d", round).isEqualTo(49L);
+            var totals = sql.queryForMap("""
+                    select count(*) as records, count(distinct user_id) as students,
+                           count(*) filter (where status = 'CONFIRMED') as seated,
+                           count(*) filter (where status = 'WAITLISTED') as waiting,
+                           count(distinct queue_seq) filter (where status = 'WAITLISTED') as tickets
+                    from registrations where event_id = 42
+                    """);
+            assertThat(totals).as("registrations, round %d", round)
+                    .containsEntry("records", 50L).containsEntry("students", 50L)
+                    .containsEntry("seated", 1L).containsEntry("waiting", 49L).containsEntry("tickets", 49L);
+            assertThat(sql.queryForObject("select confirmed_count from events where id = 42", Integer.class))
+                    .as("counter, round %d", round).isEqualTo(1);
+        }
+    }
+
+    private static List<JsonNode> race(List<Callable<JsonNode>> attempts) throws Exception {
+        CountDownLatch ready = new CountDownLatch(attempts.size());
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<JsonNode>> pending = new ArrayList<>();
+        for (var attempt : attempts) {
+            pending.add(WORKERS.submit(() -> {
+                ready.countDown();
+                start.await();
+                return attempt.call();
+            }));
+        }
+        try {
+            assertThat(ready.await(15, TimeUnit.SECONDS)).as("all students ready").isTrue();
+        } finally {
+            start.countDown();
+        }
+        var responses = new ArrayList<JsonNode>();
+        for (var request : pending) {
+            responses.add(request.get(40, TimeUnit.SECONDS));
+        }
+        return responses;
     }
 }
